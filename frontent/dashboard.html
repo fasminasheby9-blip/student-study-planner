@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Study Planner</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="dashboard style.css">
+</head>
+<body>
+    <div class="dashboard-wrapper">
+        <div class="dashboard-header">
+            <h1>Welcome, <span id="userEmail"></span>!</h1>
+            <div class="dashboard-actions">
+                <a href="task list.html" class="dashboard-link">Task List</a>
+                <button id="addTaskBtn">Add New Task</button>
+                <button id="logoutBtn">Logout</button>
+            </div>
+        </div>
+
+        <div class="reminder-section" id="reminderSection"></div>
+        <div class="progress-section" id="progressSection"></div>
+
+        <div class="dashboard-sections">
+            <div class="task-section" id="overdueSection">
+                <h2>Overdue</h2>
+                <div class="task-container" id="overdueList"></div>
+            </div>
+            <div class="task-section" id="dueTodaySection">
+                <h2>Due Today</h2>
+                <div class="task-container" id="dueTodayList"></div>
+            </div>
+            <div class="task-section" id="dueTomorrowSection">
+                <h2>Due Tomorrow</h2>
+                <div class="task-container" id="dueTomorrowList"></div>
+            </div>
+            <div class="task-section" id="upcomingSection">
+                <h2>Upcoming</h2>
+                <div class="task-container" id="upcomingList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        // Auth: redirect if not logged in (token + email)
+        var token = localStorage.getItem("token");
+        var email = localStorage.getItem("email");
+        if (!token || !email) {
+            window.location.href = "index.html";
+        } else {
+            document.getElementById("userEmail").innerText = email;
+        }
+
+        function normalizeTask(task) {
+            return {
+                id: task.id,
+                subject: task.subject || "General",
+                title: task.title || "Untitled",
+                deadline: task.deadline || "",
+                priority: task.priority || "Medium",
+                completed: task.completed === true
+            };
+        }
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const oneDay = 1000 * 60 * 60 * 24;
+
+        function getDeadlineDate(deadlineStr) {
+            const d = new Date(deadlineStr);
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        function categorizeTasks(tasks) {
+            const overdue = [], dueToday = [], dueTomorrow = [], upcoming = [];
+            const tomorrow = new Date(today);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tasks.forEach(task => {
+                if (task.completed) return;
+                const d = getDeadlineDate(task.deadline);
+                if (d < today) overdue.push(task);
+                else if (d.getTime() === today.getTime()) dueToday.push(task);
+                else if (d.getTime() === tomorrow.getTime()) dueTomorrow.push(task);
+                else upcoming.push(task);
+            });
+            return { overdue, dueToday, dueTomorrow, upcoming };
+        }
+
+        function renderReminders(counts) {
+            const el = document.getElementById("reminderSection");
+            const parts = [];
+            if (counts.overdue > 0) parts.push(counts.overdue + " overdue");
+            if (counts.dueToday > 0) parts.push(counts.dueToday + " due today");
+            if (counts.dueTomorrow > 0) parts.push(counts.dueTomorrow + " due tomorrow");
+            el.innerHTML = parts.length ? "<p class='reminder-text'>" + parts.join(" &middot; ") + "</p>" : "<p class='reminder-text'>No upcoming deadlines.</p>";
+        }
+
+        function renderProgress(tasks) {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+            const el = document.getElementById("progressSection");
+            el.innerHTML = "<div class='progress-bar-wrap'><div class='progress-bar' style='width:" + pct + "%'></div></div><p class='progress-text'>" + completed + " / " + total + " tasks completed (" + pct + "%)</p>";
+        }
+
+        function renderTaskCard(task) {
+            const card = document.createElement("div");
+            card.className = "task-card";
+            const d = getDeadlineDate(task.deadline);
+            let countdown = "";
+            if (!task.completed) {
+                const diff = Math.ceil((d - today) / oneDay);
+                countdown = diff < 0 ? "Overdue" : diff === 0 ? "Due today" : diff + " day(s) left";
+            }
+            card.innerHTML = `
+                <h3>${task.title}</h3>
+                <p><strong>Subject:</strong> ${task.subject}</p>
+                <p><strong>Deadline:</strong> ${task.deadline} ${countdown ? "(" + countdown + ")" : ""}</p>
+                <p><strong>Priority:</strong> ${task.priority}</p>
+                <button onclick="markDone('${task.id}')">${task.completed ? "Completed" : "Mark Done"}</button>
+            `;
+            return card;
+        }
+
+        function renderTasks() {
+            getTasks().then(function(tasks) {
+                tasks = (tasks || []).map(normalizeTask);
+                var cats = categorizeTasks(tasks);
+                renderReminders({ overdue: cats.overdue.length, dueToday: cats.dueToday.length, dueTomorrow: cats.dueTomorrow.length });
+                renderProgress(tasks);
+
+                document.getElementById("overdueList").innerHTML = "";
+                document.getElementById("dueTodayList").innerHTML = "";
+                document.getElementById("dueTomorrowList").innerHTML = "";
+                document.getElementById("upcomingList").innerHTML = "";
+
+                cats.overdue.forEach(function(t) { document.getElementById("overdueList").appendChild(renderTaskCard(t)); });
+                cats.dueToday.forEach(function(t) { document.getElementById("dueTodayList").appendChild(renderTaskCard(t)); });
+                cats.dueTomorrow.forEach(function(t) { document.getElementById("dueTomorrowList").appendChild(renderTaskCard(t)); });
+                cats.upcoming.forEach(function(t) { document.getElementById("upcomingList").appendChild(renderTaskCard(t)); });
+            }).catch(function() {});
+        }
+
+        function markDone(id) {
+            updateTask(id, { completed: true }).then(function() { renderTasks(); }).catch(function() {});
+        }
+
+        document.getElementById("addTaskBtn").addEventListener("click", function() { window.location.href = "add task .html"; });
+        document.getElementById("logoutBtn").addEventListener("click", function() {
+            localStorage.removeItem("token");
+            localStorage.removeItem("email");
+            window.location.href = "index.html";
+        });
+
+        renderTasks();
+    </script>
+</body>
+</html>

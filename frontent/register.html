@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Study Planner - Register</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="login-wrapper">
+        <div class="login-card">
+            <h1>Register</h1>
+            <form id="registerForm">
+                <input type="email" id="email" placeholder="Email" required>
+                <input type="password" id="password" placeholder="Password" required>
+                <input type="password" id="confirmPassword" placeholder="Confirm Password" required>
+                <p id="registerError" class="error-message"></p>
+                <button type="submit">Register</button>
+            </form>
+            <p>Already have an account? <a href="index.html">Login</a></p>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        document.getElementById("registerForm").addEventListener("submit", function(e){
+            e.preventDefault();
+            var email = document.getElementById("email").value.trim();
+            var password = document.getElementById("password").value;
+            var confirmPassword = document.getElementById("confirmPassword").value;
+            var errorEl = document.getElementById("registerError");
+
+            if (!email || !password || !confirmPassword) {
+                errorEl.textContent = "Please fill all fields.";
+                errorEl.classList.add("show");
+                return;
+            }
+            if (password !== confirmPassword) {
+                errorEl.textContent = "Passwords do not match.";
+                errorEl.classList.add("show");
+                return;
+            }
+            errorEl.classList.remove("show");
+            errorEl.textContent = "";
+
+            fetch((window.API_BASE || "") + "/api/auth/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: email, password: password })
+            })
+            .then(function(r) {
+                return r.json().then(function(data) { return { ok: r.ok, data: data }; }).catch(function() {
+                    return { ok: false, data: { error: "Server error. Try again." } };
+                });
+            })
+            .then(function(result) {
+                if (result.ok) {
+                    localStorage.setItem("token", result.data.token);
+                    localStorage.setItem("email", result.data.email);
+                    window.location.href = "dashboard.html";
+                } else {
+                    errorEl.textContent = result.data.error || "Registration failed.";
+                    errorEl.classList.add("show");
+                }
+            })
+            .catch(function() {
+                errorEl.textContent = "Cannot reach server. Is the backend running on port 3000?";
+                errorEl.classList.add("show");
+            });
+        });
+    </script>
+</body>
+</html>

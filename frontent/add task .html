@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Task - Study Planner</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="add task.css">
+</head>
+<body>
+    <div class="add-task-wrapper">
+        <div class="add-task-card">
+            <h1>Add New Task</h1>
+            <form id="taskForm">
+                <input type="text" id="taskSubject" placeholder="Subject Name" required>
+                <input type="text" id="taskTitle" placeholder="Task Title" required>
+                <input type="date" id="taskDeadline" required>
+                <select id="taskPriority" required>
+                    <option value="">Select Priority</option>
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                </select>
+                <button type="submit">Save</button>
+            </form>
+            <p><a href="dashboard.html" class="back-link">Back to Dashboard</a> &nbsp;|&nbsp; <a href="#" id="addTaskLogout" class="back-link">Logout</a></p>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script>
+        if (!localStorage.getItem("token")) {
+            window.location.href = "index.html";
+        }
+
+        document.getElementById("addTaskLogout").addEventListener("click", function(e) {
+            e.preventDefault();
+            localStorage.removeItem("token");
+            localStorage.removeItem("email");
+            window.location.href = "index.html";
+        });
+        document.getElementById("taskForm").addEventListener("submit", function(e){
+            e.preventDefault();
+            var subject = document.getElementById("taskSubject").value.trim();
+            var title = document.getElementById("taskTitle").value.trim();
+            var deadline = document.getElementById("taskDeadline").value;
+            var priority = document.getElementById("taskPriority").value;
+
+            if (subject && title && deadline && priority) {
+                createTask({ subject: subject, title: title, deadline: deadline, priority: priority })
+                    .then(function() { window.location.href = "dashboard.html"; })
+                    .catch(function(err) { alert(err.message || "Failed to add task."); });
+            } else {
+                alert("Please fill all fields.");
+            }
+        });
+    </script>
+</body>
+</html>

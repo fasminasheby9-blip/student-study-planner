@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>All Tasks - Student Study Planner</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="task list.css">
+</head>
+<body>
+    <div class="task-list-page">
+        <div class="task-list-header">
+            <h1>All Tasks</h1>
+            <div class="task-list-actions">
+                <a href="dashboard.html">Back to Dashboard</a>
+                <button id="logoutBtn">Logout</button>
+            </div>
+        </div>
+        <div class="container">
+            <div id="tasksList"></div>
+        </div>
+    </div>
+
+    <!-- Edit Task Modal -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h2>Edit Task</h2>
+            <input type="text" id="editSubject" placeholder="Subject Name">
+            <input type="text" id="editTitle" placeholder="Task Title">
+            <input type="date" id="editDeadline">
+            <select id="editPriority">
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+            </select>
+            <button type="button" onclick="saveEdit()">Save Changes</button>
+        </div>
+    </div>
+
+    <script src="api.js"></script>
+    <script src="task list.js"></script>
+</body>
+</html>
